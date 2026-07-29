@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 37d7b8d1c1511894eb1b3145a7f671a0, type: 3}
+  m_Name: counter_Data
+  m_EditorClassIdentifier: Assembly-CSharp::MiniCiv.CivImprovementData
+  improvementName: Counter
+  validTerrains: 01000000050000000400000002000000
+  turnsToBuild: 2
+  yieldBonus:
+    Food: 1
+    Production: 1
+    Gold: 1
+  modelPrefab: {fileID: 353004920304851085, guid: 892da30712b2cfc4481bb8f79c67256c, type: 3}
+  workAnimationTrigger: Hammering

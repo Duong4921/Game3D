@@ -1,0 +1,55 @@
+<USER_REQUEST>
+Yêu cầu Đề 1 câu 2 là gì mà mày lại viết trong D:\UnityProjects\Game3D\Assets\Scripts\Core\De1_Cau2_Camera.cs
+
+là  void OnTriggerEnter(Collider c)
+ {
+     if(c.CompareTag("Player")) StartCoroutine(FocusRoutine());
+ }???
+</USER_REQUEST>
+<ADDITIONAL_METADATA>
+The current local time is: 2026-06-24T15:04:02+07:00.
+</ADDITIONAL_METADATA>
+
+---
+
+
+
+---
+
+Created At: 2026-06-24T08:08:50Z
+Completed At: 2026-06-24T08:08:57Z
+
+				The command failed with exit code: 1
+				Output:
+				Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+    import json; [print(json.loads(line)['content']) for line in open(r'C:\Users\Admin\.gemini\antigravity\brain\3c29ed2f-ee75-4193-a037-67eed40c9071\.system_generated\logs\transcript.jsonl', encoding='utf-8') if 'type' in line and 'USER_INPUT' in line and ('De ' in line or 'De1' in line or 'De2' in line or '\u0110\u1ec1' in line or '\u0110\u1ec1 1' in line or '\u0110\u1ec1 2' in line or '\u0110\u1ec1 3' in line or 'C�u 1' in line)]
+                  ~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Python314\Lib\encodings\cp1252.py", line 19, in encode
+    return codecs.charmap_encode(input,self.errors,encoding_table)[0]
+           ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+UnicodeEncodeError: 'charmap' codec can't encode character '\u1ea7' in position 21: character maps to <undefined>
+
+
+
+---
+
+
+
+---
+
+Created At: 2026-06-24T08:09:04Z
+Completed At: 2026-06-24T08:09:08Z
+
+				The command failed with exit code: 1
+				Output:
+				Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+    import json; f_out = open('D:/UnityProjects/Game3D/Assets/ExamReqs.txt', 'w', encoding='utf-8'); [f_out.write(json.loads(line)['content'] + '\n\n---\n\n') for line in open(r'C:\Users\Admin\.gemini\antigravity\brain\3c29ed2f-ee75-4193-a037-67eed40c9071\.system_generated\logs\transcript.jsonl', encoding='utf-8') if 'type' in line and 'USER_INPUT' in line and ('De ' in line or 'De1' in line or 'De2' in line or '\u0110\u1ec1' in line or '\u0110\u1ec1 1' in line or '\u0110\u1ec1 2' in line or '\u0110\u1ec1 3' in line or 'C\u00e2u 1' in line)]; f_out.close()
+                                                                                                                  ~~~~~~~~~~~~~~~~^^^^^^^^^^^
+KeyError: 'content'
+
+
+
+---
+

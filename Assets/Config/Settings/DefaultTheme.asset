@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6b25e03ba85bc1c4ab25ef9fed7a81ab, type: 3}
+  m_Name: DefaultTheme
+  m_EditorClassIdentifier: Assembly-CSharp::MiniCiv.CivBiomeTheme
+  waterPrefabs:
+  - {fileID: 4424699300503261559, guid: 5e4ba090a1cef7144ab83b238f4f7335, type: 3}
+  grassPrefabs:
+  - {fileID: 7338039994468861608, guid: d1ac2bc11c9592c4c80e306c1ef0b730, type: 3}
+  - {fileID: 7338039994468861608, guid: d1ac2bc11c9592c4c80e306c1ef0b730, type: 3}
+  forestPrefabs:
+  - {fileID: 1214258785393586873, guid: f0ffa7a28ddd69b46819b2d52ff06710, type: 3}
+  mountainPrefabs:
+  - {fileID: 4674585153875847961, guid: 9aa5e1daa5b259b449cdbb9be8c37bac, type: 3}
+  - {fileID: 762522757861236421, guid: f2f97599986115d46800365c2df3361e, type: 3}
+  - {fileID: 3755494095502253318, guid: ca5c5ed20e24d5840afee013607bd3f8, type: 3}
+  - {fileID: 7193307773024293050, guid: c670dee4df16e1b4cbf5aa16829eeaf0, type: 3}
+  - {fileID: 5268895332548872994, guid: a257e7d57d2865e4faf31c7c23326d05, type: 3}
+  sandPrefabs:
+  - {fileID: 5413762731191031116, guid: cdc2ba0a8584d19418f522266ab7c92f, type: 3}
+  - {fileID: 7950916828880369014, guid: 1b2cab6e0feea834f85e07e7f25c4025, type: 3}
+  - {fileID: 1774188326592981207, guid: 3938d0185ced69a4496daf9aaed337fd, type: 3}
+  dirtPrefabs:
+  - {fileID: 7475606664055252503, guid: 2dad36bc365824a43a8d3ed956ccf25f, type: 3}
+  - {fileID: 7431158354177225067, guid: d5508cfe5e2d7e142b0767e3673395ec, type: 3}

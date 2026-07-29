@@ -1,0 +1,9 @@
+BÁO CÁO THỰC HÀNH LAB 2
+
+BÀI 1: Áp dụng Interpolation cho RigidBody Component
+- Sự thay đổi trước khi áp dụng: Khi vật thể rơi hoặc di chuyển có sự tương tác vật lý, hình ảnh có thể bị giật (jitter) do chu kỳ cập nhật vật lý (FixedUpdate) không đồng bộ hoàn toàn với chu kỳ vẽ khung hình (Update) trên màn hình.
+- Sự thay đổi sau khi áp dụng: Chuyển động của RigidBody trở nên mượt mà hơn rất nhiều do engine tính toán nội suy vị trí và góc xoay của vật thể dựa trên các frame vật lý trước đó (hoặc ngoại suy với Extrapolate), đồng bộ mượt mà với số khung hình hiển thị.
+
+BÀI 4: Đổi MeshCollider thành Compound Collider
+- Việc sử dụng Mesh Collider có độ chi tiết cao tốn rất nhiều tài nguyên tính toán vật lý của CPU. 
+- Sau khi chuyển sang Compound Collider (kết hợp nhiều Box Collider, Sphere Collider, Capsule Collider... với nhau để bọc sát vật thể), kết quả bắt va chạm trong game vẫn đảm bảo tính chính xác theo yêu cầu, nhưng hiệu suất tính toán vật lý (Performance) được cải thiện rõ rệt, đặc biệt khi số lượng vật thể trong Scene tăng lên.
