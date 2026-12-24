@@ -54,6 +54,9 @@ namespace MiniCiv
             SetState(UIState.Default);
             if (dimmerButton != null) dimmerButton.onClick.AddListener(() => SetState(UIState.Default));
             if (nextTurnButton != null) nextTurnButton.onClick.AddListener(OnNextTurnClicked);
+            
+            // Tự động gắn script Leaderboard vào UI chính
+            gameObject.AddComponent<CivLeaderboardUI>();
         }
 
         void Update()
@@ -102,6 +105,15 @@ namespace MiniCiv
             }
         }
 
+        public void UpdateUnitStatsOnly(CivUnit unit)
+        {
+            if (unit == null || unitInfoPanel == null || !unitInfoPanel.activeSelf) return;
+            
+            // Only update texts
+            if (unitHPText != null) unitHPText.text = $"HP: {unit.currentHP}/{unit.maxHP}";
+            if (unitAPText != null) unitAPText.text = $"AP: {unit.currentMP}/{unit.maxMovementPoints}";
+        }
+
         public void ShowUnitInfo(CivUnit unit)
         {
             if (unit == null) return;
@@ -129,7 +141,11 @@ namespace MiniCiv
             }
 
             if (unitNameText != null) unitNameText.text = unit.name;
-            if (unitHPText != null) unitHPText.text = $"HP: {unit.currentHP}/{unit.maxHP}";
+            if (unitHPText != null) 
+            {
+                unitHPText.text = $"HP: {unit.currentHP}/{unit.maxHP}";
+                Debug.Log($"<color=orange>[UI Panel]</color> Khung thông tin cập nhật HP của {unit.name}: {unitHPText.text}");
+            }
             if (unitAPText != null) unitAPText.text = $"AP: {unit.currentMP}/{unit.maxMovementPoints}";
             
             // Xóa rác cũ trong Menu Build

@@ -1,10 +1,7 @@
 fileFormatVersion: 2
 guid: 6e3652d5213aea040a15184971b44300
-PrefabImporter:
-  externalObjects: {}
-  userData: 
-  assetBundleName: 
-  assetBundleVariant: 
+labels:
+- FusionPrefab
 AssetOrigin:
   serializedVersion: 1
   productId: 157920
@@ -13,3 +10,8 @@ AssetOrigin:
   assetPath: Assets/Kevin Iglesias/Human Animations/Unity Demo Scenes/Human Crafting
     Animations/Prefabs/Tools/Human_Plow.prefab
   uploadId: 825240
+PrefabImporter:
+  externalObjects: {}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

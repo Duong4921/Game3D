@@ -1,10 +1,7 @@
 fileFormatVersion: 2
 guid: cc91c8ba8b9a34f4d99e70d721f60b64
-PrefabImporter:
-  externalObjects: {}
-  userData: 
-  assetBundleName: 
-  assetBundleVariant: 
+labels:
+- FusionPrefab
 AssetOrigin:
   serializedVersion: 1
   productId: 225148
@@ -12,3 +9,8 @@ AssetOrigin:
   packageVersion: 2.0
   assetPath: Assets/RPG Tiny Hero Duo/Prefab/FemaleCharacterPBR.prefab
   uploadId: 521528
+PrefabImporter:
+  externalObjects: {}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

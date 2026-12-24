@@ -85,11 +85,11 @@ namespace MiniCiv
         private void FocusOnPlayerUnit()
         {
             CivUnit unitToFocus = selectedUnit;
-            if (unitToFocus == null || unitToFocus.factionId != 0)
+            if (unitToFocus == null || !unitToFocus.HasStateAuthority)
             {
                 var allUnits = Object.FindObjectsByType<CivUnit>(FindObjectsSortMode.None);
                 foreach (var u in allUnits) {
-                    if (u.factionId == 0) { unitToFocus = u; break; }
+                    if (u.HasStateAuthority) { unitToFocus = u; break; }
                 }
             }
             
@@ -177,7 +177,7 @@ namespace MiniCiv
                 foreach (var hit in hits)
                 {
                     CivUnit clickedUnit = hit.collider.GetComponentInParent<CivUnit>();
-                    if (clickedUnit != null && clickedUnit.factionId == 0)
+                    if (clickedUnit != null && (clickedUnit.Object != null ? clickedUnit.HasStateAuthority : clickedUnit.factionId == 0))
                     {
                         selectedUnit = clickedUnit;
                         Debug.Log($"<color=cyan>[UI] Tướng quân đã chọn: {selectedUnit.name}</color>");
@@ -197,7 +197,7 @@ namespace MiniCiv
 
                     // 1b. ƯU TIÊN 2: Kiểm tra xem có Thành Phố phe ta nào nằm trên đường quét không
                     CivCity clickedCity = hit.collider.GetComponentInParent<CivCity>();
-                    if (clickedCity != null && clickedCity.factionId == 0)
+                    if (clickedCity != null && (clickedCity.Object != null ? clickedCity.HasStateAuthority : clickedCity.factionId == 0))
                     {
                         selectedUnit = null; // Bỏ chọn lính
                         if (_selectionMarker != null) _selectionMarker.SetActive(false);
@@ -223,7 +223,7 @@ namespace MiniCiv
                         foreach (var hit in hits)
                         {
                             CivUnit u = hit.collider.GetComponentInParent<CivUnit>();
-                            if (u != null && u.factionId != 0)
+                            if (u != null && (u.Object != null ? !u.HasStateAuthority : u.factionId != 0))
                             {
                                 clickedEnemy = u;
                                 break;

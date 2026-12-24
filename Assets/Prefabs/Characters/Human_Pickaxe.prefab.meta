@@ -1,10 +1,7 @@
 fileFormatVersion: 2
 guid: e4fa22aa03421d5429251a41dc6f7df5
-PrefabImporter:
-  externalObjects: {}
-  userData: 
-  assetBundleName: 
-  assetBundleVariant: 
+labels:
+- FusionPrefab
 AssetOrigin:
   serializedVersion: 1
   productId: 157920
@@ -13,3 +10,8 @@ AssetOrigin:
   assetPath: Assets/Kevin Iglesias/Human Animations/Unity Demo Scenes/Human Crafting
     Animations/Prefabs/Tools/Human_Pickaxe.prefab
   uploadId: 825240
+PrefabImporter:
+  externalObjects: {}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

@@ -1,0 +1,109 @@
+ 
+LAB 8 
+ 
+GAME ONLINE 
+TRANG 1 
+ 
+LAB 8 
+MỤC TIÊU 
+Kết thúc bài thực hành sinh viên có khả năng: 
+✓ Hiểu cách lưu và đọc dữ liệu từ PlayFab. 
+✓ Xây dựng hệ thống bảng xếp hạng trong trò chơi. 
+✓ Lưu trữ và quản lý các cài đặt của trò chơi trên PlayFab. 
+NỘI DUNG 
+BÀI 1: 
+Sinh viên cần thực hiện: 
+➢ Tạo tài khoản PlayFab và thiết lập App ID. 
+➢ Lưu và đọc dữ liệu cơ bản của người chơi. 
+➢ Hiển thị dữ liệu trong giao diện.. 
+BÀI 2: 
+Sinh viên cần thực hiện: 
+➢ Lưu điểm số của người chơi vào PlayFab. 
+➢ Lấy và hiển thị bảng xếp hạng. 
+BÀI 3:   
+Sinh viên cần thực hiện: 
+➢ Lưu cài đặt của trò chơi vào PlayFab. 
+➢ Đọc và áp dụng cài đặt đã lưu 
+ 
+BÀI 4: GV CHO THÊM 
+ 
+LAB 8 
+ 
+GAME ONLINE 
+TRANG 2 
+ 
+*** YÊU CẦU NỘP BÀI:  
+Sv nén file bao gồm các yêu cầu đã thực hiện trên, nộp lms đúng thời gian quy định của giảng 
+viên. Không nộp bài coi như không có điểm.  
+--- Hết --- 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+LAB 8 
+ 
+GAME ONLINE 
+TRANG 3 
+ 
+HƯỚNG DẪN 
+BÀI 1: 
+Bước 1: Tích hợp PlayFab 
+✓ Cài đặt SDK: 
+Tải PlayFab Unity SDK từ GitHub. 
+Import gói .unitypackage vào Unity. 
+✓ Thiết lập App ID: 
+Đăng nhập vào PlayFab Dashboard. 
+Tạo một Title mới và sao chép Title ID. 
+Mở Unity, vào PlayFab → Editor Extensions → Settings, nhập Title ID. 
+Bước 2: Lưu dữ liệu cơ bản 
+✓ Tạo script PlayerDataManager: 
+Gắn vào một GameObject trong Scene. 
+Thêm logic lưu dữ liệu: 
+ 
+✓ Lưu dữ liệu khi nhấn nút, ví dụ: Lưu tên người chơi. 
+✓ Kiểm tra tin nhắn hiển thị đồng bộ trên tất cả client. 
+Bước 3: Đọc dữ liệu đã lưu 
+✓ Thêm logic đọc dữ liệu 
+ 
+LAB 8 
+ 
+GAME ONLINE 
+TRANG 4 
+ 
+ 
+✓ Đọc dữ liệu khi nhấn nút, ví dụ: Đọc tên người chơi 
+BÀI 2: 
+Bước 1: Lưu điểm số 
+✓ Thêm logic lưu điểm số 
+ 
+ 
+Bước 2: Đọc bảng xếp hạng 
+✓ Thêm logic lấy bảng xếp hạng. 
+ 
+LAB 8 
+ 
+GAME ONLINE 
+TRANG 5 
+ 
+ 
+ 
+BÀI 3: 
+Gợi ý 
+Thêm logic lưu cài đặt: 
+✓ Xây dựng giao diện cài đặt game. 
+✓ Lưu các thông tin cài đặt trong trong user data. 
+Đọc cài đặt: 
+✓ Lấy thông tin trong user data dựa vào key đã lưu 
+✓ Dủng các thông tin đã cài đặt để áp dụng vào game. 

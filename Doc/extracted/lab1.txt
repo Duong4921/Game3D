@@ -1,0 +1,117 @@
+ 
+LAB 1 
+ 
+GAME ONLINE 
+TRANG 1 
+ 
+LAB 1 
+MỤC TIÊU 
+Kết thúc bài thực hành sinh viên có khả năng: 
+✓ Hiểu tổng quan về Photon Fusion 2. 
+✓ Cài đặt Unity và tích hợp Photon Fusion SDK. 
+✓ Thiết lập kết nối Photon cơ bản. 
+✓ Hiểu các khái niệm cơ bản về mạng trong Photon Fusion 2. 
+NỘI DUNG 
+BÀI 1: 
+Sinh viên cần thực hiện: 
+➢ Đọc và hiểu ba chế độ chơi: Shared Mode, Host Mode, và Server Mode. 
+➢ So sánh ưu và nhược điểm của từng chế độ. 
+➢ Xác định chế độ phù hợp với các tình huống cụ thể. 
+➢ Bài làm trình bày dưới dạng word. 
+BÀI 2: 
+Sinh viên cần thực hiện: 
+➢ Đăng ký tài khoản Photon. 
+➢ Tạo ứng dụng mới và lấy App ID. 
+➢ Hiểu ý nghĩa của App ID và cách sử dụng. 
+➢ Chụp ảnh các bước thực hiện cho vào word 
+BÀI 3:   
+Sinh viên cần thực hiện: 
+➢ Tải và import SDK vào Unity. 
+➢ Thiết lập App ID trong PhotonServerSettings. 
+➢ Chạy thử kiểm tra tích hợp. 
+ 
+LAB 1 
+ 
+GAME ONLINE 
+TRANG 2 
+ 
+BÀI 4: GV CHO THÊM 
+*** YÊU CẦU NỘP BÀI:  
+Sv nén file bao gồm các yêu cầu đã thực hiện trên, nộp lms đúng thời gian quy định của giảng 
+viên. Không nộp bài coi như không có điểm.  
+--- Hết --- 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+LAB 1 
+ 
+GAME ONLINE 
+TRANG 3 
+ 
+HƯỚNG DẪN 
+BÀI 1: 
+Bước 1: Đọc tài liệu chế độ chơi 
+Shared Mode: Không cần server cố định, tất cả client cùng chia sẻ quyền kiểm soát. 
+Host Mode: Một client được chọn làm host, các client khác kết nối vào host. 
+Server Mode: Sử dụng server chuyên dụng để quản lý trạng thái và logic game. 
+Bước 2: Ưu điểm và nhược điểm 
+Shared Mode: 
+✓ Ưu điểm: 
+Tiết kiệm chi phí, không cần server riêng. 
+Phù hợp cho game có ít yêu cầu về quyền kiểm soát. 
+✓ Nhược điểm: 
+Hiệu năng kém trong game có số lượng lớn client. 
+Dễ bị xung đột dữ liệu. 
+Host Mode:  
+✓ Ưu điểm: 
+Host có thể kiểm soát logic và trạng thái game. 
+Không cần server trung tâm. 
+✓ Nhược điểm: 
+Phụ thuộc vào hiệu năng của host. 
+Nếu host rời game, cần xử lý lại kết nối. 
+Server Mode:  
+✓ Ưu điểm: 
+Đảm bảo ổn định và hiệu năng cao. 
+Dễ mở rộng quy mô. 
+✓ Nhược điểm: 
+Chi phí cao do yêu cầu server riêng. 
+ 
+LAB 1 
+ 
+GAME ONLINE 
+TRANG 4 
+ 
+BÀI 2: 
+Bước 1: Đăng ký tài khoản 
+✓ Truy cập Photon Dashboard: https://dashboard.photonengine.com/. 
+✓ Đăng ký tài khoản: 
+Điền thông tin và xác nhận qua email. 
+Đăng nhập thành công vào Dashboard. 
+Bước 2: Tạo ứng dụng 
+✓ Tạo ứng dụng mới: 
+Trong Dashboard, chọn Create New App. 
+Loại ứng dụng: Fusion. 
+Nhập tên ứng dụng và nhấn Save. 
+✓ Lấy App ID: 
+Sau khi tạo ứng dụng, App ID sẽ xuất hiện trong phần thông tin ứng dụng. 
+BÀI 3: 
+Gợi ý 
+Tải Photon Fusion SDK: 
+✓ Tải SDK từ trang chủ 
+✓ Import vào Unity 
+Thiết lập App ID: 
+✓ Mở PhotonServerSettings, cấu hình AppId 
+✓ Tiến hành Build game, kiểm tra lỗi nếu có 
+ 

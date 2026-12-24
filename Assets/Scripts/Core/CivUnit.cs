@@ -1,4 +1,5 @@
 using UnityEngine;
+using Fusion;
 using System.Collections;
 using System.Collections.Generic;
 using RedBjorn.ProtoTiles;
@@ -8,20 +9,29 @@ namespace MiniCiv
     public enum UnitType { Warrior, Settler, Worker }
     public enum WorkerState { Idle, Moving, Working }
 
-    public class CivUnit : MonoBehaviour
+    public class CivUnit : NetworkBehaviour
     {
         public UnitType unitType;
-        public int factionId = 0; // 0 = Player, 1 = AI
+        [Networked] public int factionId { get; set; } // 0 = Player, 1 = AI
 
         [Header("Tầm nhìn")]
         public int visionRange = 2;
 
         [Header("Chỉ số cơ bản")]
         public int maxHP = 100;
-        public int currentHP;
+        [Networked] public int currentHP { get; set; }
         public int combatStrength = 20;
         public int maxMovementPoints = 10; // Tạm thời đẩy lên 10 MP để lính chạy bao sân
-        public int currentMP;
+        [Networked] public int currentMP { get; set; }
+        [Networked] public NetworkBool net_IsWalking { get; set; }
+        [Networked] public int net_DieTrigger { get; set; }
+        [Networked] public int killCount { get; set; }
+        
+        // --- Sửa lỗi máu không trừ khi đánh nhau (Fusion 2) ---
+        [Networked] public int pendingDamage { get; set; }
+        [Networked] public PlayerRef lastAttacker { get; set; }
+
+        private ChangeDetector _changeDetector;
 
         [Header("Worker Logic (Thợ xây)")]
         public WorkerState workerState = WorkerState.Idle;
@@ -49,15 +59,163 @@ namespace MiniCiv
         private Renderer[] _modelRenderers;
         private GameObject _spawnedBoat;
 
+
+        private bool _initialFogOpened = false;
+
+        private void TryOpenInitialFog()
+        {
+            if (!_initialFogOpened && CivFogOfWarManager.Instance != null && _map != null && factionId == (MiniCiv_NetworkManager.Instance != null && MiniCiv_NetworkManager.Instance.Runner != null ? MiniCiv_NetworkManager.Instance.Runner.LocalPlayer.PlayerId : 0))
+            {
+                _initialFogOpened = true;
+                var startTile = _map.Tile(transform.position);
+                if (startTile != null)
+                {
+                    CivFogOfWarManager.Instance.UpdateVisionForUnit(new Vector3Int(-9999, -9999, -9999), startTile.Position, visionRange, factionId);
+                }
+            }
+        }
+
+        public override void Spawned()
+        {
+            _changeDetector = GetChangeDetector(ChangeDetector.Source.SimulationState);
+
+            if (CivGameManager.Instance != null && CivGameManager.Instance.mapEntity != null)
+            {
+                Init(CivGameManager.Instance.mapEntity);
+            }
+
+            if (HasStateAuthority)
+            {
+                currentHP = maxHP;
+                currentMP = maxMovementPoints;
+                pendingDamage = 0;
+            }
+            TryOpenInitialFog();
+            SetupFactionIndicator();
+        }
+
+        public override void FixedUpdateNetwork()
+        {
+            // Fusion 2: Mọi thay đổi State của Networked Properties (trừ máu) phải diễn ra trong FixedUpdateNetwork
+            if (pendingDamage > 0 && HasStateAuthority)
+            {
+                currentHP -= pendingDamage;
+                Debug.Log($"[CombatTrace] {name} applied {pendingDamage} damage in FixedUpdateNetwork! new HP={currentHP}");
+                
+                if (currentHP <= 0) 
+                {
+                    Rpc_ConfirmKill(lastAttacker);
+                }
+                
+                // Lab 8: Lưu sát thương gây ra lên Leaderboard
+                Rpc_ConfirmDamage(pendingDamage, lastAttacker);
+                
+                Rpc_PlayHitVisuals();
+                pendingDamage = 0; // Đã xử lý xong sát thương
+            }
+        }
+
+        private void UpdateFactionIndicatorColor()
+        {
+            Transform indicator = transform.Find("FactionIndicator");
+            if (indicator != null)
+            {
+                LineRenderer lr = indicator.GetComponent<LineRenderer>();
+                if (lr != null)
+                {
+                    Color color = (factionId == (MiniCiv_NetworkManager.Instance != null ? MiniCiv_NetworkManager.Instance.Runner.LocalPlayer.PlayerId : 0)) ? new Color(0f, 1f, 0.2f, 1f) : new Color(1f, 0.15f, 0f, 1f);
+                    lr.startColor = color;
+                    lr.endColor = color;
+                }
+            }
+        }
+
+        private void SetupFactionIndicator()
+        {
+            GameObject baseRing = new GameObject("FactionIndicator");
+            baseRing.transform.SetParent(this.transform);
+            baseRing.transform.localPosition = Vector3.zero;
+            
+            LineRenderer lr = baseRing.AddComponent<LineRenderer>();
+            lr.useWorldSpace = false;
+            lr.startWidth = 0.08f;
+            lr.endWidth = 0.08f;
+            lr.loop = true;
+            
+            Shader spriteShader = Shader.Find("Sprites/Default");
+            if (spriteShader != null) lr.material = new Material(spriteShader);
+            
+            Color color = (factionId == (MiniCiv_NetworkManager.Instance != null ? MiniCiv_NetworkManager.Instance.Runner.LocalPlayer.PlayerId : 0)) ? new Color(0f, 1f, 0.2f, 1f) : new Color(1f, 0.15f, 0f, 1f);
+            lr.startColor = color;
+            lr.endColor = color;
+
+            baseRing.AddComponent<MiniCiv.Visuals.MiniCiv_FactionIndicator>();
+
+            int segments = 36;
+            lr.positionCount = segments;
+            float radius = 0.65f;
+            for (int i = 0; i < segments; i++)
+            {
+                float angle = i * 3.14159f * 2 / segments;
+                lr.SetPosition(i, new Vector3((float)System.Math.Cos(angle) * radius, 0, (float)System.Math.Sin(angle) * radius));
+            }
+        }
+
+        public override void Render()
+        {
+            foreach (var change in _changeDetector.DetectChanges(this))
+            {
+                switch (change)
+                {
+                    case nameof(currentHP):
+                    case nameof(currentMP):
+                        var playerController = FindFirstObjectByType<CivPlayerController>();
+                        if (playerController != null && playerController.selectedUnit == this)
+                        {
+                            if (CivUIManagerV2.Instance != null) CivUIManagerV2.Instance.ShowUnitInfo(this);
+                        }
+                        break;
+                    case nameof(factionId):
+                        UpdateFactionIndicatorColor();
+                        TryOpenInitialFog();
+                        var pc = FindFirstObjectByType<CivPlayerController>();
+                        if (pc != null && pc.selectedUnit == this)
+                        {
+                            if (CivUIManagerV2.Instance != null) CivUIManagerV2.Instance.ShowUnitInfo(this);
+                        }
+                        break;
+                    case nameof(net_IsWalking):
+                        SafeSetAnimBool(walkBoolParam, net_IsWalking);
+                        break;
+                    case nameof(net_DieTrigger):
+                        SafeSetAnimTrigger(dieTriggerParam);
+                        break;
+                }
+            }
+        }
+
+        private bool _isInitialized = false;
+
         public void Init(MapEntity map)
         {
+            if (_isInitialized) return;
+            _isInitialized = true;
+
             _map = map;
-            currentHP = maxHP;
-            currentMP = maxMovementPoints;
+            TryOpenInitialFog();
+            UpdateFactionIndicatorColor();
+            
+            if (HasStateAuthority)
+            {
+                currentHP = maxHP;
+                currentMP = maxMovementPoints;
+            }
             
             // Fix lỗi kẹt Rừng: Tắt tương tác vật lý nhưng vẫn giữ Collider để click chuột
             var rbs = GetComponentsInChildren<Rigidbody>();
             foreach (var rb in rbs) rb.isKinematic = true;
+            var cols = GetComponentsInChildren<Collider>();
+            foreach (var col in cols) col.isTrigger = true;
 
             // Thu thập toàn bộ thân thể lính trước khi đẻ Thuyền ra
             _modelRenderers = GetComponentsInChildren<Renderer>();
@@ -80,7 +238,7 @@ namespace MiniCiv
                 }
             }
 
-            if (CivFogOfWarManager.Instance != null && _map != null && factionId == 0)
+            if (CivFogOfWarManager.Instance != null && _map != null && factionId == (MiniCiv_NetworkManager.Instance != null ? MiniCiv_NetworkManager.Instance.Runner.LocalPlayer.PlayerId : 0))
             {
                 var startTile = _map.Tile(transform.position);
                 if (startTile != null)
@@ -99,13 +257,13 @@ namespace MiniCiv
         {
             if (workerState == WorkerState.Working)
             {
-                if (factionId == 0) Debug.Log($"<color=orange>[Khóa Di Chuyển]</color> {name} đang dở tay xây dựng, không thể đi đâu! Vui lòng Hủy lệnh trước.");
+                if (factionId == (MiniCiv_NetworkManager.Instance != null ? MiniCiv_NetworkManager.Instance.Runner.LocalPlayer.PlayerId : 0)) Debug.Log($"<color=orange>[Khóa Di Chuyển]</color> {name} đang dở tay xây dựng, không thể đi đâu! Vui lòng Hủy lệnh trước.");
                 return;
             }
 
             if (currentMP <= 0)
             {
-                if (factionId == 0) Debug.Log($"<color=orange>[Di chuyển]</color> {name} đã hết sạch Điểm Di Chuyển (MP). Cần chở tới Lượt tiếp theo!");
+                if (factionId == (MiniCiv_NetworkManager.Instance != null ? MiniCiv_NetworkManager.Instance.Runner.LocalPlayer.PlayerId : 0)) Debug.Log($"<color=orange>[Di chuyển]</color> {name} đã hết sạch Điểm Di Chuyển (MP). Cần chờ tới Lượt tiếp theo!");
                 return;
             }
 
@@ -130,7 +288,7 @@ namespace MiniCiv
             
             if (path != null && path.Count > 0)
             {
-                if (factionId == 0) 
+                if (factionId == (MiniCiv_NetworkManager.Instance != null ? MiniCiv_NetworkManager.Instance.Runner.LocalPlayer.PlayerId : 0)) 
                 {
                     var startCivTile = CivTileManager.Instance.GetCivTile(startTile.Position);
                     var targetCivTile = CivTileManager.Instance.GetCivTile(targetPos);
@@ -152,7 +310,7 @@ namespace MiniCiv
                     terrainName = targetCivTile.terrainData.terrainType.ToString();
                 }
                 
-                if (factionId == 0) Debug.Log($"<color=red>[Đường cụt]</color> {name} không thể vẽ đường tới {targetPos} (Địa hình đích: {terrainName}). Có thể do đứt gãy lưới RedBjorn hoặc thuật toán Pathfinder bị giới hạn!");
+                if (factionId == (MiniCiv_NetworkManager.Instance != null ? MiniCiv_NetworkManager.Instance.Runner.LocalPlayer.PlayerId : 0)) Debug.Log($"<color=red>[Đường cụt]</color> {name} không thể vẽ đường tới {targetPos} (Địa hình đích: {terrainName}). Có thể do đứt gãy lưới RedBjorn hoặc thuật toán Pathfinder bị giới hạn!");
             }
         }
 
@@ -161,14 +319,14 @@ namespace MiniCiv
             int nextIndex = 0;
             
             // Kích hoạt Animation Đi bộ
-            SafeSetAnimBool(walkBoolParam, true);
+            net_IsWalking = true;
             
             while (nextIndex < path.Count && currentMP > 0)
             {
                 var targetPos = path[nextIndex];
                 var civTile = CivTileManager.Instance.GetCivTile(targetPos);
                 
-                // --- ĐOẠN LOG CHẨN ĐOÁN LỖI ĐI XUYÊN NÚI ---
+                // --- ĐOẠN LOG CHẶN ĐOẠN LỖI ĐI XUYÊN NÚI ---
                 if (civTile != null)
                 {
                     if (!civTile.terrainData.isWalkable)
@@ -186,12 +344,12 @@ namespace MiniCiv
                 
                 if (currentMP < cost) 
                 {
-                    if (factionId == 0) Debug.Log($"<color=yellow>[Kẹt]</color> {name} không đủ sức vào ô {targetPos}. Cần {cost} MP, nhưng chỉ còn {currentMP} MP.");
+                    if (factionId == (MiniCiv_NetworkManager.Instance != null ? MiniCiv_NetworkManager.Instance.Runner.LocalPlayer.PlayerId : 0)) Debug.Log($"<color=yellow>[Kẹt]</color> {name} không đủ sức vào ô {targetPos}. Cần {cost} MP, nhưng chỉ còn {currentMP} MP.");
                     break; 
                 }
 
                 currentMP -= cost;
-                if (factionId == 0) Debug.Log($"<color=white>[Bước đi]</color> {name} đã bước vào ô {targetPos}. Trừ {cost} MP. MP còn lại: {currentMP}.");
+                if (factionId == (MiniCiv_NetworkManager.Instance != null ? MiniCiv_NetworkManager.Instance.Runner.LocalPlayer.PlayerId : 0)) Debug.Log($"<color=white>[Bước đi]</color> {name} đã bước vào ô {targetPos}. Trừ {cost} MP. MP còn lại: {currentMP}.");
 
                 var tileEntity = _map.Tile(targetPos);
                 if (tileEntity == null) break;
@@ -203,7 +361,7 @@ namespace MiniCiv
                 if (Vector3.Distance(transform.position, targetPoint) > 20f)
                 {
                     transform.position = targetPoint;
-                    if (factionId == 0) Debug.Log($"<color=magenta>[Warp Portal]</color> {name} đã đi vòng qua Trái Đất!");
+                    if (factionId == (MiniCiv_NetworkManager.Instance != null ? MiniCiv_NetworkManager.Instance.Runner.LocalPlayer.PlayerId : 0)) Debug.Log($"<color=magenta>[Warp Portal]</color> {name} đã đi vòng qua Trái Đất!");
                 }
                 
                 Vector3 stepDir = (targetPoint - transform.position).normalized;
@@ -230,14 +388,14 @@ namespace MiniCiv
 
                 while (Vector3.Distance(transform.position, targetPoint) > 0.05f)
                 {
-                    transform.position = Vector3.MoveTowards(transform.position, targetPoint, moveSpeed * Time.deltaTime);
+                    transform.position = Vector3.MoveTowards(transform.position, targetPoint, moveSpeed * 3f * Time.deltaTime);
                     yield return null;
                 }
                 
                 var oldPos = _map.Tile(transform.position).Position;
                 transform.position = targetPoint;
                 
-                if (CivFogOfWarManager.Instance != null && factionId == 0)
+                if (CivFogOfWarManager.Instance != null && factionId == (MiniCiv_NetworkManager.Instance != null ? MiniCiv_NetworkManager.Instance.Runner.LocalPlayer.PlayerId : 0))
                 {
                     CivFogOfWarManager.Instance.UpdateVisionForUnit(oldPos, targetPos, visionRange, factionId);
                 }
@@ -251,7 +409,7 @@ namespace MiniCiv
             _movingCoroutine = null;
 
             // Tắt Animation Đi bộ
-            SafeSetAnimBool(walkBoolParam, false);
+            net_IsWalking = false;
 
             if (currentMP <= 0)
             {
@@ -263,35 +421,95 @@ namespace MiniCiv
         {
             if (unitType != UnitType.Settler) return;
 
-            Vector3 spawnPos = transform.position;
-            GameObject cityObj = Instantiate(cityPrefab, spawnPos, Quaternion.identity);
-            
-            CivCity city = cityObj.GetComponent<CivCity>();
-            if (city != null && CivGameManager.Instance != null && CivGameManager.Instance.mapEntity != null)
+            if (HasStateAuthority)
             {
-                city.factionId = this.factionId;
-                city.Init(CivGameManager.Instance.mapEntity);
-            }
+                Vector3 spawnPos = transform.position;
+                GameObject cityObj = Runner.Spawn(cityPrefab, spawnPos, Quaternion.identity, Object.InputAuthority, (runner, no) => {
+                    CivCity cityComp = no.GetComponent<CivCity>();
+                    if (cityComp != null)
+                    {
+                        cityComp.factionId = this.factionId;
+                    }
+                }).gameObject;
+                
+                CivCity city = cityObj.GetComponent<CivCity>();
+                if (city != null && CivGameManager.Instance != null && CivGameManager.Instance.mapEntity != null)
+                {
+                    city.Init(CivGameManager.Instance.mapEntity);
+                }
 
-            Debug.Log($"<color=cyan>[Đế chế]</color> {name} phe {factionId} vừa cắm cờ dựng thành phố mới!");
-            Destroy(gameObject);
+                Debug.Log($"<color=cyan>[Đế chế]</color> {name} phe {factionId} vừa cắm cọc dựng thành phố mới!");
+                Runner.Despawn(Object);
+            }
+            else
+            {
+                Rpc_RequestFoundCity();
+            }
         }
 
-        public void TakeDamage(int damage)
+        [Rpc(RpcSources.InputAuthority, RpcTargets.StateAuthority)]
+        public void Rpc_RequestFoundCity()
         {
-            currentHP -= damage;
-            
-            // Gọi hiệu ứng máu me/cháy nổ và âm thanh khi bị đánh trúng
+            if (CivGameManager.Instance != null && CivGameManager.Instance.cityPrefab != null)
+            {
+                FoundCity(CivGameManager.Instance.cityPrefab);
+            }
+        }
+
+        [Rpc(RpcSources.All, RpcTargets.All)]
+        public void Rpc_BroadcastNextTurn(int turnFactionId)
+        {
+            if (CivGameManager.Instance != null)
+            {
+                CivGameManager.Instance.PlayerDeclaredReady(turnFactionId);
+            }
+        }
+
+        [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
+        public void Rpc_TakeDamage(int damage, PlayerRef attackerRef)
+        {
+            Debug.Log($"[CombatTrace] {name} Rpc_TakeDamage received! Damage={damage}, Old HP={currentHP}, Attacker={attackerRef}, HasStateAuthority={HasStateAuthority}");
+            // Fusion 2: Không sửa máu trực tiếp ở đây, lưu vào buffer để xử lý trong FixedUpdateNetwork
+            pendingDamage += damage;
+            lastAttacker = attackerRef;
+        }
+
+        [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
+        public void Rpc_ConfirmKill(PlayerRef attackerRef)
+        {
+            if (Runner.LocalPlayer == attackerRef)
+            {
+                killCount++;
+                Debug.Log($"<color=yellow>[Điểm số]</color> {name} đã tiêu diệt kẻ địch! Tổng mạng: {killCount}");
+            }
+        }
+
+        [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
+        public void Rpc_ConfirmDamage(int damage, PlayerRef attackerRef)
+        {
+            // Nếu người ra đòn chính là máy của client này
+            if (Runner.LocalPlayer == attackerRef)
+            {
+                // Lab 8: Cập nhật tổng sát thương lên PlayFab
+                if (MiniCiv_PlayFabManager.Instance != null)
+                {
+                    MiniCiv_PlayFabManager.Instance.AddAndSaveDamage(damage);
+                }
+            }
+        }
+
+        [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
+        public void Rpc_PlayHitVisuals()
+        {
             if (CivVFXManager.Instance != null) CivVFXManager.Instance.PlayExplosion(transform.position);
             if (CivAudioManager.Instance != null) CivAudioManager.Instance.PlayExplosion();
-            
-            // Nháy Blur màn hình
             if (CivBlurManager.Instance != null) CivBlurManager.Instance.PlayHitBlur();
 
             if (currentHP <= 0)
             {
                 SafeSetAnimTrigger(dieTriggerParam);
-                Destroy(gameObject, 2f); // Chết sau 2s để kịp play anim
+                net_DieTrigger++;
+                if (Object != null) Runner.Despawn(Object); else Destroy(gameObject, 2f);
             }
             else
             {
@@ -325,13 +543,23 @@ namespace MiniCiv
                 return;
             }
 
-            StartCoroutine(AttackSequence(enemy));
+            if (enemy.Object != null)
+            {
+                Rpc_PlayAttackVisuals(enemy.Object);
+            }
+        }
+
+        [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
+        public void Rpc_PlayAttackVisuals(NetworkObject enemyObj)
+        {
+            CivUnit enemy = enemyObj.GetComponent<CivUnit>();
+            if (enemy != null) StartCoroutine(AttackSequence(enemy));
         }
 
         private IEnumerator AttackSequence(CivUnit enemy)
         {
             // Trừ 1 MP khi chém
-            currentMP -= 1;
+            if (HasStateAuthority) currentMP -= 1;
 
             // Xoay mặt về phía kẻ địch
             Vector3 dir = (enemy.transform.position - transform.position).normalized;
@@ -342,7 +570,7 @@ namespace MiniCiv
                 if (rotationNode != null) rotationNode.rotation = targetRot;
                 else transform.rotation = targetRot;
                 
-                // Thuyền cũng phải xoay mặt về địch
+                // Thuyền cũng phải xoay mặt về đích
                 if (_spawnedBoat != null) _spawnedBoat.transform.rotation = targetRot;
             }
 
@@ -356,9 +584,11 @@ namespace MiniCiv
             yield return new WaitForSeconds(0.5f);
 
             // Kiểm tra xem địch còn sống không trước khi trừ máu
-            if (enemy != null)
+            Debug.Log($"[CombatTrace] AttackSequence for {name}: HasStateAuthority={HasStateAuthority}, Enemy={enemy?.name}, Enemy.Object={enemy?.Object}");
+            if (HasStateAuthority && enemy != null && enemy.Object != null)
             {
-                enemy.TakeDamage(combatStrength);
+                Debug.Log($"[CombatTrace] Calling Rpc_TakeDamage on {enemy.name} from {name}. Damage: {combatStrength}");
+                enemy.Rpc_TakeDamage(combatStrength, Runner.LocalPlayer);
                 Debug.Log($"<color=red>[Bạo lực]</color> {name} vừa chém {enemy.name} mất {combatStrength} HP!");
             }
         }
@@ -408,7 +638,7 @@ namespace MiniCiv
             // Tách riêng dữ liệu ô đất khỏi ScriptableObject dùng chung để không làm ảnh hưởng các ô khác
             if (!civTile.terrainData.name.EndsWith("(Clone)"))
             {
-                civTile.terrainData = Object.Instantiate(civTile.terrainData);
+                civTile.terrainData = UnityEngine.Object.Instantiate(civTile.terrainData);
             }
 
             // Xóa sạch điểm hành động (Action Point)

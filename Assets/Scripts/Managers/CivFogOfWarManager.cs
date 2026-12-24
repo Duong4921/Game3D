@@ -28,7 +28,7 @@ namespace MiniCiv
 
         void Awake()
         {
-            Debug.Log("<color=magenta>[FogOfWar]</color> Khởi tạo CivFogOfWarManager...");
+            // Debug.Log("<color=magenta>[FogOfWar]</color> Khởi tạo CivFogOfWarManager...");
             Instance = this;
             GenerateHexMesh();
         }
@@ -38,9 +38,13 @@ namespace MiniCiv
             _hexMesh = new Mesh();
             _hexMesh.name = "FogHexMesh";
             Vector3[] vertices = new Vector3[7];
+            Vector2[] uvs = new Vector2[7];
+            Color[] colors = new Color[7];
             int[] triangles = new int[18];
 
             vertices[0] = Vector3.zero;
+            uvs[0] = new Vector2(0.5f, 0.5f);
+            colors[0] = Color.white;
             // Bán kính mesh sương mù (Kenney tile thường có bán kính ~1 hoặc 0.866)
             for (int i = 0; i < 6; i++)
             {
@@ -48,6 +52,8 @@ namespace MiniCiv
                 float angle_deg = 60 * i + 30; 
                 float angle_rad = Mathf.PI / 180f * angle_deg;
                 vertices[i + 1] = new Vector3(fogRadius * Mathf.Cos(angle_rad), 0, fogRadius * Mathf.Sin(angle_rad));
+                uvs[i + 1] = new Vector2(Mathf.Cos(angle_rad) * 0.5f + 0.5f, Mathf.Sin(angle_rad) * 0.5f + 0.5f);
+                colors[i + 1] = Color.white;
             }
             for (int i = 0; i < 6; i++)
             {
@@ -56,6 +62,8 @@ namespace MiniCiv
                 triangles[i * 3 + 2] = i + 1; 
             }
             _hexMesh.vertices = vertices;
+            _hexMesh.uv = uvs;
+            _hexMesh.colors = colors;
             _hexMesh.triangles = triangles;
             _hexMesh.RecalculateNormals();
         }
@@ -77,29 +85,22 @@ namespace MiniCiv
             
             if (fogMaterialPrefab == null)
             {
-                // Dùng URP Unlit vì project đang xài URP
-                Shader urpUnlit = Shader.Find("Universal Render Pipeline/Unlit");
-                if (urpUnlit != null)
+                // Fallback về Sprites/Default vì nó tự động hỗ trợ Transparency trên mọi nền tảng (cả URP)
+                Shader fogShader = Shader.Find("Sprites/Default");
+                if (fogShader != null)
                 {
-                    fogMaterialPrefab = new Material(urpUnlit);
-                    fogMaterialPrefab.SetFloat("_Surface", 1); // 1 = Transparent
-                    fogMaterialPrefab.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
-                    fogMaterialPrefab.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
-                    fogMaterialPrefab.SetInt("_ZWrite", 0);
-                    fogMaterialPrefab.renderQueue = 3000;
-                    fogMaterialPrefab.SetColor("_BaseColor", unexploredColor);
+                    fogMaterialPrefab = new Material(fogShader);
+                    fogMaterialPrefab.color = unexploredColor;
                 }
                 else
                 {
-                    // Fallback
-                    fogMaterialPrefab = new Material(Shader.Find("Sprites/Default"));
-                    fogMaterialPrefab.color = unexploredColor;
+                    Debug.LogError("<color=red>[FogOfWar]</color> Không tìm thấy Shader Sprites/Default để làm sương mù!");
                 }
-                
-                mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-                mr.receiveShadows = false;
-                Debug.Log("<color=magenta>[FogOfWar]</color> Đã tạo Material Fog mặc định thành công.");
             }
+            
+            mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            mr.receiveShadows = false;
+            // Debug.Log("<color=magenta>[FogOfWar]</color> Đã tạo Material Fog mặc định thành công.");
             
             mr.material = new Material(fogMaterialPrefab); 
             // Debug.Log($"<color=magenta>[FogOfWar]</color> Đã gắn màng sương mù vào {tileObj.name}");
@@ -108,7 +109,7 @@ namespace MiniCiv
 
         public void UpdateVisionForUnit(Vector3Int oldPos, Vector3Int newPos, int range, int factionId)
         {
-            if (factionId != 0) return; // Chỉ cập nhật sương mù cho người chơi
+            // Debug.Log($"<color=magenta>[FogOfWar]</color> Nhận yêu cầu mở sương mù từ Faction {factionId} tại ô {newPos} (Bán kính {range}).");
             
             // Xóa tầm nhìn cũ
             if (oldPos != new Vector3Int(-9999, -9999, -9999))
@@ -142,6 +143,7 @@ namespace MiniCiv
                     var civTile = CivTileManager.Instance.GetCivTile(t);
                     if (civTile != null)
                     {
+                        // Debug.Log($"<color=magenta>[FogOfWar]</color> Đang mở sáng ô {t}");
                         civTile.sightCount++;
                         if (civTile.sightCount > 0 && civTile.playerFogState != FogState.Visible)
                         {
@@ -150,6 +152,7 @@ namespace MiniCiv
                         }
                     }
                 }
+                // Debug.Log($"<color=magenta>[FogOfWar]</color> Đã quét xong {newTiles.Count} ô xung quanh {newPos}. Các ô này sẽ được hiện sáng.");
             }
             
             UpdateEnemyVisibility();
@@ -167,7 +170,11 @@ namespace MiniCiv
 
         private void QueueFade(CivTile tile)
         {
-            if (!_fadingTiles.Contains(tile)) _fadingTiles.Add(tile);
+            if (tile.fogRenderer != null && !_fadingTiles.Contains(tile)) 
+            {
+                // Debug.Log($"<color=orange>[FogFade]</color> Bắt đầu làm mờ ô {tile.hexTile.Position} tới trạng thái {tile.playerFogState}");
+                _fadingTiles.Add(tile);
+            }
         }
 
         void Update()
@@ -186,10 +193,17 @@ namespace MiniCiv
                     bool hasBaseColor = mat.HasProperty("_BaseColor");
                     
                     Color c = hasBaseColor ? mat.GetColor("_BaseColor") : mat.color;
+                    float oldA = c.a;
                     c.a = Mathf.MoveTowards(c.a, targetAlpha, Time.deltaTime * fadeSpeed); // Tốc độ fade
                     
                     if (hasBaseColor) mat.SetColor("_BaseColor", c);
                     else mat.color = c;
+                    
+                    // In log mỗi khi Alpha thay đổi đáng kể (khoảng 0.5) hoặc vừa mới bắt đầu
+                    if (Mathf.Abs(oldA - 1f) < 0.01f) 
+                    {
+                        // Debug.Log($"<color=orange>[FogFade]</color> Ô {t.hexTile.Position} BẮT ĐẦU giảm mờ: {oldA} -> {c.a}");
+                    }
                     
                     if (t.fogGhostLeftRenderer != null) 
                     {

@@ -1,10 +1,7 @@
 fileFormatVersion: 2
 guid: 5dc51b215a5b479459fe0fd8d0754109
-PrefabImporter:
-  externalObjects: {}
-  userData: 
-  assetBundleName: 
-  assetBundleVariant: 
+labels:
+- FusionPrefab
 AssetOrigin:
   serializedVersion: 1
   productId: 157920
@@ -13,3 +10,8 @@ AssetOrigin:
   assetPath: Assets/Kevin Iglesias/Human Animations/Unity Demo Scenes/Human Crafting
     Animations/Prefabs/Scenario/Human_GoldOre.prefab
   uploadId: 825240
+PrefabImporter:
+  externalObjects: {}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

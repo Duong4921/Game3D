@@ -1,0 +1,20 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ecfcb4d411e8c6a43930ed1bf1d754c6, type: 3}
+  m_Name: Item_Settler
+  m_EditorClassIdentifier: Assembly-CSharp::MiniCiv.BuildableItemData
+  itemName: Settler
+  icon: {fileID: 0}
+  productionCost: 25
+  itemType: 2
+  unitPrefab: {fileID: 8189980434977739222, guid: 2dfbb63c9cdf7504faf4ff26b0581598,
+    type: 3}

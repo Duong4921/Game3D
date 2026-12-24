@@ -14,7 +14,7 @@ namespace MiniCiv
             Instance = this;
         }
 
-        // Được GameManager gọi khi tới lượt AI
+        // ÄÆ°á»£c GameManager gá»i khi tá»›i lÆ°á»£t AI
         public void PlayTurn()
         {
             StartCoroutine(AILoop());
@@ -22,13 +22,13 @@ namespace MiniCiv
 
         private IEnumerator AILoop()
         {
-            // Nghỉ 1 nhịp cho giống người thật
+            // Nghá»‰ 1 nhá»‹p cho giá»‘ng ngÆ°á»i tháº­t
             yield return new WaitForSeconds(0.5f);
 
             var allUnits = FindObjectsByType<CivUnit>(FindObjectsSortMode.None);
             List<CivUnit> myUnits = new List<CivUnit>();
             
-            // Tìm toàn bộ lính phe đỏ (Máy)
+            // TÃ¬m toÃ n bá»™ lÃ­nh phe Ä‘á» (MÃ¡y)
             foreach (var u in allUnits)
             {
                 if (u.factionId == aiFactionId) myUnits.Add(u);
@@ -43,36 +43,35 @@ namespace MiniCiv
                 var tile = map.Tile(unit.transform.position);
                 if (tile == null) continue;
 
-                // 1. Quét tìm những ô đất có thể bước tới (trong phạm vi Movement Points)
+                // 1. QuÃ©t tÃ¬m nhá»¯ng Ã´ Ä‘áº¥t cÃ³ thá»ƒ bÆ°á»›c tá»›i (trong pháº¡m vi Movement Points)
                 var area = map.Area(tile.Position, unit.currentMP);
                 if (area.Count > 1)
                 {
-                    // Lựa ngẫu nhiên 1 ô để hành quân
+                    // Lá»±a ngáº«u nhiÃªn 1 Ã´ Ä‘á»ƒ hÃ nh quÃ¢n
                     var randomDest = area[Random.Range(1, area.Count)];
                     unit.MoveTo(randomDest);
                     
-                    // Chờ nó chạy bộ tới đích
+                    // Chá» nÃ³ cháº¡y bá»™ tá»›i Ä‘Ã­ch
                     yield return new WaitForSeconds(1.0f);
                 }
 
-                // 2. Nếu là xe bò Settler thì có tỷ lệ cắm cọc xây thành phố luôn
+                // 2. Náº¿u lÃ  xe bÃ² Settler thÃ¬ cÃ³ tá»· lá»‡ cáº¯m cá» c xÃ¢y thÃ nh phá»‘ luÃ´n
                 if (unit.unitType == UnitType.Settler && Random.value > 0.5f)
                 {
                     yield return new WaitForSeconds(0.3f);
                     
-                    // (Lấy tạm khối cầu Sphere màu đỏ làm Model Thành phố AI cho lẹ)
-                    GameObject tempCityModel = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-                    tempCityModel.GetComponent<Renderer>().material.color = Color.red;
-                    tempCityModel.transform.localScale = Vector3.one * 0.7f;
-                    
-                    unit.FoundCity(tempCityModel);
+                    if (CivGameManager.Instance != null && CivGameManager.Instance.cityPrefab != null)
+                    {
+                        unit.FoundCity(CivGameManager.Instance.cityPrefab);
+                    }
                 }
             }
 
             yield return new WaitForSeconds(0.5f);
             
-            // Chơi xong, ném trả lượt lại cho Player
+            // ChÆ¡i xong, nÃ©m tráº£ lÆ°á»£t láº¡i cho Player
             CivGameManager.Instance.EndAITurn();
         }
     }
 }
+

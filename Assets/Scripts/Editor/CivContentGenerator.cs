@@ -74,9 +74,14 @@ namespace MiniCiv
                         var col = cityContents.AddComponent<BoxCollider>();
                         col.center = new Vector3(0, 1f, 0);
                         col.size = new Vector3(1.5f, 2f, 1.5f);
-                        PrefabUtility.SaveAsPrefabAsset(cityContents, cityAssetPath);
-                        Debug.Log("<color=green>Đã tự động gắn BoxCollider cho City Prefab!</color>");
                     }
+                    if (cityContents.GetComponent<Fusion.NetworkObject>() == null)
+                    {
+                        cityContents.AddComponent<Fusion.NetworkObject>();
+                        Debug.Log("<color=green>Đã tự động gắn NetworkObject cho City Prefab!</color>");
+                    }
+                    
+                    PrefabUtility.SaveAsPrefabAsset(cityContents, cityAssetPath);
                     PrefabUtility.UnloadPrefabContents(cityContents);
                 }
             }

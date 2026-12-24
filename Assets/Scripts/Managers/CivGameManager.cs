@@ -1,4 +1,6 @@
 using UnityEngine;
+using System.Collections.Generic;
+using System.Linq;
 
 namespace MiniCiv
 {
@@ -25,6 +27,9 @@ namespace MiniCiv
         [Header("Tài nguyên xây dựng")]
         public GameObject cityPrefab;
 
+        // Quản lý Turn Multiplayer
+        private HashSet<int> readyPlayers = new HashSet<int>();
+
         void Awake()
         {
             if (Instance != null && Instance != this) Destroy(gameObject);
@@ -45,7 +50,7 @@ namespace MiniCiv
             var allUnits = FindObjectsByType<CivUnit>(FindObjectsSortMode.None);
             foreach (var unit in allUnits)
             {
-                if (unit.factionId == 0)
+                if (unit.Object != null && unit.HasStateAuthority)
                 {
                     unit.ResetTurn();
 
@@ -71,7 +76,7 @@ namespace MiniCiv
             var allCities = FindObjectsByType<CivCity>(FindObjectsSortMode.None);
             foreach (var city in allCities)
             {
-                if (city.factionId == 0)
+                if (city.Object != null && city.Object.HasStateAuthority)
                 {
                     city.CollectYields();
                     city.ProcessProduction();
@@ -232,11 +237,82 @@ namespace MiniCiv
             worker.currentProject = null;
         }
 
-        // Hàm này sẽ được gọi khi bạn bấm nút "NEXT TURN" trên UI
+        // Hàm này sẽ được gọi khi một người chơi ấn NEXT TURN (Gửi từ CivUnit qua RPC)
+        public void PlayerDeclaredReady(int playerId)
+        {
+            readyPlayers.Add(playerId);
+            int activeCount = 1;
+            if (MiniCiv_NetworkManager.Instance != null && MiniCiv_NetworkManager.Instance.Runner != null)
+            {
+                activeCount = MiniCiv_NetworkManager.Instance.Runner.ActivePlayers.Count();
+            }
+            
+            Debug.Log($"<color=yellow>[Turn Sync]</color> Người chơi {playerId} đã sẵn sàng. ({readyPlayers.Count}/{activeCount})");
+
+            if (readyPlayers.Count >= activeCount && activeCount > 0)
+            {
+                readyPlayers.Clear();
+                AdvanceTurnLocal();
+            }
+        }
+
+        public void CheckTurnReadinessOnPlayerLeft(int leftPlayerId)
+        {
+            if (readyPlayers.Contains(leftPlayerId))
+            {
+                readyPlayers.Remove(leftPlayerId);
+            }
+            
+            int activeCount = 1;
+            if (MiniCiv_NetworkManager.Instance != null && MiniCiv_NetworkManager.Instance.Runner != null)
+            {
+                activeCount = MiniCiv_NetworkManager.Instance.Runner.ActivePlayers.Count();
+            }
+            
+            Debug.Log($"<color=yellow>[Turn Sync]</color> Một người chơi đã thoát. Kiểm tra lại sẵn sàng: ({readyPlayers.Count}/{activeCount})");
+
+            if (readyPlayers.Count >= activeCount && activeCount > 0)
+            {
+                readyPlayers.Clear();
+                AdvanceTurnLocal();
+            }
+        }
+
+        // Hàm này được gọi khi bạn bấm nút "NEXT TURN" trên UI
         public void EndPlayerTurn()
         {
             if (currentState != GameState.PlayerTurn) return;
 
+            // Chặn bấm nhiều lần
+            if (MiniCiv_NetworkManager.Instance != null && MiniCiv_NetworkManager.Instance.Runner != null)
+            {
+                int myId = MiniCiv_NetworkManager.Instance.Runner.LocalPlayer.PlayerId;
+                if (readyPlayers.Contains(myId))
+                {
+                    Debug.Log("<color=orange>[UI]</color> Bạn đã ấn Next Turn rồi! Đang chờ người khác...");
+                    return;
+                }
+            }
+
+            // Tìm một lính của mình để gửi tín hiệu qua mạng
+            var allUnits = FindObjectsByType<CivUnit>(FindObjectsSortMode.None);
+            foreach (var unit in allUnits)
+            {
+                if (unit.Object != null && unit.HasStateAuthority)
+                {
+                    unit.Rpc_BroadcastNextTurn(MiniCiv_NetworkManager.Instance.Runner.LocalPlayer.PlayerId);
+                    
+                    // Offline fallback (nếu chơi 1 mình thì activeCount = 1 nên nó sẽ qua lượt ngay lập tức)
+                    return; 
+                }
+            }
+
+            // Nếu không có lính nào, đánh chạy offline
+            AdvanceTurnLocal();
+        }
+
+        public void AdvanceTurnLocal()
+        {
             // Chuyển quyền điều khiển cho AI
             currentState = GameState.AITurn;
             Debug.Log($"<color=red>=== LƯỢT {currentTurn}: MÁY (AI) ĐANG TÍNH TOÁN... ===</color>");

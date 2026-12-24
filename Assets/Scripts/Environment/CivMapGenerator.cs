@@ -97,15 +97,15 @@ namespace MiniCiv
             switch (selectedTemplate)
             {
                 case MapTemplate.Pangea:
-                    landMassThreshold = 0.3f; // Nước ít
+                    landMassThreshold = 0.25f; // Đất liền rộng lớn (giảm nước)
                     scale = 0.1f;
                     break;
                 case MapTemplate.Continents:
-                    landMassThreshold = 0.5f; // Nước đất cân bằng
+                    landMassThreshold = 0.45f; // Nhiều đất hơn một chút
                     scale = 0.15f;
                     break;
                 case MapTemplate.Islands:
-                    landMassThreshold = 0.65f; // Biển cả bao la
+                    landMassThreshold = 0.60f; // Vẫn nhiều biển nhưng có chỗ để đứng
                     scale = 0.25f;
                     break;
             }
@@ -132,9 +132,9 @@ namespace MiniCiv
                     else
                     {
                         float detailNoise = Mathf.PerlinNoise(pos.x * 0.3f + seedX, pos.z * 0.3f + seedY);
-                        if (detailNoise > 0.75f) selectedData = mountainData;
-                        else if (detailNoise > 0.45f) selectedData = forestData;
-                        else selectedData = grassData;
+                        if (detailNoise > 0.85f) selectedData = mountainData; // Cực kỳ ít núi
+                        else if (detailNoise > 0.55f) selectedData = forestData; // Rừng vừa phải
+                        else selectedData = grassData; // Cỏ bao la
                     }
                 }
                 else
@@ -287,9 +287,9 @@ namespace MiniCiv
             
             occupiedSpawnTiles.Clear();
 
-            // 3. Tự động sinh lính cho Player (Xanh) và AI (Đỏ) ở các Ô Cỏ ngẫu nhiên nhưng theo cụm
-            SpawnFactionStartUnits(0, Color.blue, mapEntity);
-            SpawnFactionStartUnits(1, Color.red, mapEntity);
+            // Tắt Spawn lính tự động kiểu Offline để nhường cho NetworkManager
+            // SpawnFactionStartUnits(0, Color.blue, mapEntity);
+            // SpawnFactionStartUnits(1, Color.red, mapEntity);
 
             // Focus Camera vào Người chơi ở đầu game
             var allUnits = Object.FindObjectsByType<CivUnit>(FindObjectsSortMode.None);
